@@ -1,0 +1,64 @@
+---
+- name: Fedora EC2-Grade Hardening Baseline
+  hosts: localhost
+  connection: local
+  become: yes
+  vars:
+    audit_rules_path: "/etc/audit/rules.d/hardening.rules"
+
+  tasks:
+    - name: Ensure Firewalld package is installed
+      dnf:
+        name: firewalld
+        state: present
+
+    - name: Ensure Firewalld service is started and enabled
+      service:
+        name: firewalld
+        state: started
+        enabled: yes
+
+    - name: Set default Firewalld zone to 'drop'
+      command: firewall-cmd --set-default-zone=drop
+      register: zone_result
+      changed_when: "'success' in zone_result.stdout"
+
+    - name: Persist default zone to permanent config
+      command: firewall-cmd --runtime-to-permanent
+      changed_when: true
+
+    - name: Ensure SELinux is set to Enforcing mode
+      selinux:
+        policy: targeted
+        state: enforcing
+
+    - name: Ensure Auditd package is installed
+      dnf:
+        name: audit
+        state: present
+
+    - name: Ensure Auditd service is started and enabled
+      service:
+        name: auditd
+        state: started
+        enabled: yes
+
+    - name: Configure Auditd rule for SELinux configuration monitoring
+      copy:
+        dest: "{{ audit_rules_path }}"
+        content: |
+          -w /etc/selinux/config -p wa -k selinux_changes
+        mode: "0600"
+
+    - name: Reload Auditd rules
+      command: augenrules --load
+      changed_when: true
+
+    - name: Ensure Podman package is installed
+      dnf:
+        name: podman
+        state: present
+
+    - name: Report hardening status
+      debug:
+        msg: "Hardening Complete. Firewall: DROP, SELinux: ENFORCING, Auditing: ACTIVE."
