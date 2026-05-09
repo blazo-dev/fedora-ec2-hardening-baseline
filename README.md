@@ -33,8 +33,8 @@ Multi-layered defense strategy across kernel, network, and container layers:
 ### Deployment
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/fedora-ec2-hardening.git
-cd fedora-ec2-hardening
+git clone https://github.com/blazo-dev/fedora-ec2-hardening-baseline.git
+cd fedora-ec2-hardening-baseline
 ansible-playbook hardening.yml --ask-become-pass
 ```
 
